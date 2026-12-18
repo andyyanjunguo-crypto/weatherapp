@@ -3,11 +3,18 @@
 A Flutter weather app for iOS and Android, built on
 [Open-Meteo](https://open-meteo.com/), which needs no API key.
 
-- Current conditions: temperature, feels-like, humidity, wind, and
-  precipitation
-- 7-day forecast
-- City search, debounced, starting from 3 characters
-- Timezone setting (default **Europe/London**), saved on the device
+- Current conditions, with today's high and low and a comparison with
+  yesterday
+- 24-hour forecast, and a 7-day forecast with a detail page for each day
+- Sunrise and sunset, UV index, pressure, visibility, dew point, moon phase,
+  and air quality
+- Clothing advice that looks 12 hours ahead for rain and snow
+- Device location, city search, and saved cities. The last one shown is
+  remembered.
+- Offline fallback: the last forecast for the 10 most recent places, for up to
+  24 hours
+- Settings for °C/°F, km/h or mph, 12/24-hour time, and the timezone (default:
+  the location's **local time**), saved on the device
 
 ## Getting started
 

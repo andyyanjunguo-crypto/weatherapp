@@ -8,14 +8,16 @@ class TimezoneOption {
   /// Human-readable name.
   final String label;
 
-  static const defaultId = 'Europe/London';
-
   /// Open-Meteo resolves `auto` to the forecast location's own timezone.
   static const autoId = 'auto';
 
+  /// Local time, because the timezone also decides where one day ends and the
+  /// next begins, and so which hours count towards each day's high and low.
+  static const defaultId = autoId;
+
   static const supported = <TimezoneOption>[
-    TimezoneOption(defaultId, 'UK time (London)'),
     TimezoneOption(autoId, "Location's local time"),
+    TimezoneOption('Europe/London', 'UK time (London)'),
     TimezoneOption('UTC', 'UTC'),
     TimezoneOption('Europe/Dublin', 'Dublin'),
     TimezoneOption('Europe/Paris', 'Paris'),

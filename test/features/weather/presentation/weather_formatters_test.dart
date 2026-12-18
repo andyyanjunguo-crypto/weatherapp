@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weather_app/features/settings/domain/entities/unit_preferences.dart';
 import 'package:weather_app/features/weather/presentation/weather_formatters.dart';
 
 void main() {
@@ -28,5 +29,54 @@ void main() {
 
   test('formatTime uses 24-hour wall-clock time', () {
     expect(formatTime(DateTime(2026, 12, 11, 9, 5)), '09:05');
+  });
+
+  group('with US units', () {
+    const us = UnitPreferences(
+      temperature: TemperatureUnit.fahrenheit,
+      windSpeed: WindSpeedUnit.milesPerHour,
+      timeFormat: TimeFormat.twelveHour,
+    );
+
+    test('converts temperature, wind and distance', () {
+      expect(formatTemperature(0, us), '32°');
+      expect(formatTemperature(-40, us), '-40°');
+      expect(formatWindSpeed(100, us), '62 mph');
+      expect(formatVisibility(16093, us), '10 mi');
+    });
+
+    test('uses 12-hour time', () {
+      expect(formatTime(DateTime(2026, 12, 11, 0, 5), us), '12:05 AM');
+      expect(formatHour(DateTime(2026, 12, 11, 15), us), '3 PM');
+    });
+
+    test('compares with yesterday in the displayed unit', () {
+      expect(
+        compareWithYesterday(today: 10, yesterday: 5, units: us),
+        '9° warmer than yesterday',
+      );
+    });
+  });
+
+  test('formatVisibility shows a decimal only below 10', () {
+    expect(formatVisibility(2540), '2.5 km');
+    expect(formatVisibility(9960), '10 km');
+    expect(formatVisibility(24140), '24 km');
+  });
+
+  test('compareWithYesterday matches the rounded temperatures', () {
+    String compare(double today, double yesterday) =>
+        compareWithYesterday(today: today, yesterday: yesterday);
+    expect(compare(9, 7), '2° warmer than yesterday');
+    expect(compare(6.6, 8.2), '1° cooler than yesterday');
+    expect(compare(8.4, 7.6), 'About the same as yesterday');
+  });
+
+  test('uvLevel follows the WHO bands', () {
+    expect(uvLevel(2.4), 'Low');
+    expect(uvLevel(2.5), 'Moderate');
+    expect(uvLevel(7), 'High');
+    expect(uvLevel(10), 'Very high');
+    expect(uvLevel(11), 'Extreme');
   });
 }

@@ -2,27 +2,41 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../settings/domain/entities/unit_preferences.dart';
 import '../../domain/entities/weather_forecast.dart';
 import '../weather_formatters.dart';
+import 'animated_weather_icon.dart';
 
 class CurrentWeatherCard extends StatelessWidget {
   const CurrentWeatherCard({
     super.key,
     required this.current,
     required this.timezoneLabel,
+    this.today,
+    this.yesterday,
+    this.units = const UnitPreferences(),
   });
 
   final CurrentWeather current;
   final String timezoneLabel;
+  final DailyForecast? today;
+  final DailyForecast? yesterday;
+  final UnitPreferences units;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final today = this.today;
+    final yesterday = this.yesterday;
 
     return Card(
       elevation: 0,
-      color: colors.primaryContainer,
+      // Dark cards need more opacity to keep light text readable over the
+      // bright weather gradient.
+      color: colors.primaryContainer.withValues(
+        alpha: theme.brightness == Brightness.dark ? 0.8 : 0.55,
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -30,31 +44,55 @@ class CurrentWeatherCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  iconFor(current.condition, isDay: current.isDay),
-                  size: 64,
-                  color: colors.onPrimaryContainer,
+                AnimatedWeatherIcon(
+                  condition: current.condition,
+                  isDay: current.isDay,
                 ),
                 const SizedBox(width: 16),
                 Text(
-                  formatTemperature(current.temperature),
+                  formatTemperature(current.temperature, units),
                   key: const Key('current-temperature'),
-                  style: theme.textTheme.displayLarge
-                      ?.copyWith(color: colors.onPrimaryContainer),
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: colors.onPrimaryContainer,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               current.condition.description,
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(color: colors.onPrimaryContainer),
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colors.onPrimaryContainer,
+              ),
             ),
             Text(
-              'Feels like ${formatTemperature(current.apparentTemperature)}',
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(color: colors.onPrimaryContainer),
+              'Feels like '
+              '${formatTemperature(current.apparentTemperature, units)}',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colors.onPrimaryContainer,
+              ),
             ),
+            if (today != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'High ${formatTemperature(today.maxTemperature, units)}  ·  '
+                'Low ${formatTemperature(today.minTemperature, units)}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onPrimaryContainer,
+                ),
+              ),
+              if (yesterday != null)
+                Text(
+                  compareWithYesterday(
+                    today: today.maxTemperature,
+                    yesterday: yesterday.maxTemperature,
+                    units: units,
+                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+            ],
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -67,7 +105,8 @@ class CurrentWeatherCard extends StatelessWidget {
                 _Stat(
                   icon: Icons.air,
                   label: 'Wind',
-                  value: '${current.windSpeed.round()} km/h '
+                  value:
+                      '${formatWindSpeed(current.windSpeed, units)} '
                       '${compassDirection(current.windDirection)}',
                   // The arrow points the way the wind is blowing *to*.
                   iconRotation: (current.windDirection + 180) * math.pi / 180,
@@ -82,9 +121,10 @@ class CurrentWeatherCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Updated ${formatTime(current.time)} $timezoneLabel',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: colors.onPrimaryContainer),
+              'Updated ${formatTime(current.time, units)} $timezoneLabel',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onPrimaryContainer,
+              ),
             ),
           ],
         ),
@@ -122,8 +162,7 @@ class _Stat extends StatelessWidget {
         else
           Icon(icon, color: color),
         const SizedBox(height: 4),
-        Text(value,
-            style: theme.textTheme.titleSmall?.copyWith(color: color)),
+        Text(value, style: theme.textTheme.titleSmall?.copyWith(color: color)),
         Text(label, style: theme.textTheme.bodySmall?.copyWith(color: color)),
       ],
     );

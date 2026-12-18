@@ -40,3 +40,21 @@ final class ParseException extends AppException {
 final class StorageException extends AppException {
   const StorageException(super.message, {super.cause});
 }
+
+/// The device's position could not be determined.
+final class DeviceLocationException extends AppException {
+  const DeviceLocationException(super.message, this.reason, {super.cause});
+
+  final DeviceLocationFailure reason;
+}
+
+enum DeviceLocationFailure {
+  /// Location services are switched off for the whole device.
+  servicesDisabled,
+
+  /// The user declined the permission prompt, or blocked it in Settings.
+  permissionDenied,
+
+  /// No position fix arrived in time.
+  unavailable,
+}

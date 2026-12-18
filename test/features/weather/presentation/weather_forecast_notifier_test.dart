@@ -27,15 +27,15 @@ void main() {
     );
   });
 
-  test('loads London in UK time by default', () async {
+  test('loads London in its local time by default', () async {
     final forecast = await container.read(weatherForecastProvider.future);
 
     expect(repo.requests.single, (
       latitude: Location.london.latitude,
       longitude: Location.london.longitude,
-      timezone: 'Europe/London',
+      timezone: 'auto',
     ));
-    expect(forecast.timezone, 'Europe/London');
+    expect(forecast.current.temperature, 8.4);
   });
 
   test('refetches when the selected location changes', () async {

@@ -65,6 +65,8 @@ void main() {
       'package:riverpod',
       'package:http',
       'package:shared_preferences',
+      'package:geolocator',
+      'package:geocoding',
     ];
     final violations = [
       for (final s in sources.where((s) => s.layer == 'domain'))

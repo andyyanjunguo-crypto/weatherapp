@@ -33,8 +33,9 @@ lib/
 test/                       # Mirrors lib/; helpers/ holds fakes and fixtures
 ```
 
-Features: `weather` (current conditions and the 7-day forecast), `location`
-(city search and the selected city), and `settings` (timezone).
+Features: `weather` (current conditions, hourly and 7-day forecasts, air
+quality), `location` (city search, saved cities, device position and the
+selected city), and `settings` (timezone and units).
 
 ## Layers and dependency direction
 
@@ -46,8 +47,8 @@ presentation  ──▶  domain  ◀──  data
 
 | Layer | May import | Must not import |
 |---|---|---|
-| **domain** | its own feature's `domain/`, `core/error/`, the Dart SDK | Flutter, Riverpod, `http`, `shared_preferences`, `data/`, `presentation/` |
-| **data** | its own feature's `domain/` and `data/`, `core/` (not `core/presentation`), `http`, `shared_preferences` | `presentation/`, Flutter UI |
+| **domain** | its own feature's `domain/`, `core/error/`, the Dart SDK | Flutter, Riverpod, `http`, `shared_preferences`, `geolocator`, `geocoding`, `data/`, `presentation/` |
+| **data** | its own feature's `domain/` and `data/`, `core/` (not `core/presentation`), `http`, `shared_preferences`, `geolocator`, `geocoding` | `presentation/`, Flutter UI |
 | **presentation** | its own feature's `domain/`, `core/`, Flutter, Riverpod | `data/` (**except** files in `presentation/providers/`) |
 | **core** | Dart SDK, packages | anything under `features/` |
 
@@ -115,6 +116,7 @@ All runtime failures are expressed as the **sealed** `AppException`
 | `ServerException(statusCode)` | Non-2xx response (message = Open-Meteo `reason`) |
 | `ParseException` | Invalid JSON, wrong shape, missing field, bad date |
 | `StorageException` | `SharedPreferences` write failed |
+| `DeviceLocationException(reason)` | Location services off, permission denied, or no position fix |
 
 Rules:
 
@@ -133,6 +135,19 @@ Rules:
 5. **Programming errors are not `AppException`s.** An invalid argument, like
    an unsupported timezone, throws `ArgumentError`, and a bug should crash
    loudly in debug.
+
+6. **Caches are best effort.** `WeatherLocalDataSource` never throws.
+   `WeatherRepositoryImpl` falls back to it when a download fails and marks the
+   result `isStale`, which the UI must show. If nothing usable is saved, the
+   original exception is rethrown.
+
+## Units and times
+
+- Entities always hold metric values and wall-clock times in the forecast's
+  timezone. Convert only for display, with the functions in
+  `weather_formatters.dart` and the user's `UnitPreferences`.
+- The timezone also decides which hours belong to which day, so the default is
+  the location's own (`auto`).
 
 ## Testing
 

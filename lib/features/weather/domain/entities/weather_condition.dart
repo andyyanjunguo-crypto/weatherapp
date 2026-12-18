@@ -22,6 +22,28 @@ enum WeatherCondition {
 
   final String description;
 
+  // Exhaustive, so a new condition has to be classified here.
+  bool get isWet => switch (this) {
+        drizzle ||
+        freezingDrizzle ||
+        rain ||
+        freezingRain ||
+        rainShowers ||
+        snow ||
+        snowGrains ||
+        snowShowers ||
+        thunderstorm ||
+        thunderstormWithHail =>
+          true,
+        clear || mainlyClear || partlyCloudy || overcast || fog || unknown =>
+          false,
+      };
+
+  bool get isSnowy => switch (this) {
+        snow || snowGrains || snowShowers => true,
+        _ => false,
+      };
+
   static WeatherCondition fromWmoCode(int code) => switch (code) {
         0 => clear,
         1 => mainlyClear,

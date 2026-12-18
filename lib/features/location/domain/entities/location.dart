@@ -5,6 +5,7 @@ class Location {
     required this.longitude,
     this.region,
     this.country,
+    this.isDevicePosition = false,
   });
 
   final String name;
@@ -15,7 +16,11 @@ class Location {
   final String? region;
   final String? country;
 
-  /// The app's starting location.
+  /// True when this is where the device is, rather than a city the user chose.
+  /// It is updated as the device moves.
+  final bool isDevicePosition;
+
+  /// Shown until the user picks a location.
   static const london = Location(
     name: 'London',
     latitude: 51.50853,
@@ -35,10 +40,12 @@ class Location {
       other.latitude == latitude &&
       other.longitude == longitude &&
       other.region == region &&
-      other.country == country;
+      other.country == country &&
+      other.isDevicePosition == isDevicePosition;
 
   @override
-  int get hashCode => Object.hash(name, latitude, longitude, region, country);
+  int get hashCode => Object.hash(
+      name, latitude, longitude, region, country, isDevicePosition);
 
   @override
   String toString() => 'Location($name, $latitude, $longitude)';

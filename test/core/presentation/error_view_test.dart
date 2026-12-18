@@ -13,6 +13,14 @@ void main() {
           contains('unexpected data'));
       expect(userMessageFor(const StorageException('x')),
           contains('Could not save'));
+      for (final (reason, text) in [
+        (DeviceLocationFailure.servicesDisabled, 'turned off'),
+        (DeviceLocationFailure.permissionDenied, 'Allow it'),
+        (DeviceLocationFailure.unavailable, 'Could not find your location'),
+      ]) {
+        expect(userMessageFor(DeviceLocationException('x', reason)),
+            contains(text));
+      }
     });
 
     test('falls back to a generic message for other errors', () {

@@ -5,6 +5,7 @@ import '../../../../core/presentation/error_view.dart';
 import '../../domain/entities/location.dart';
 import '../../domain/usecases/search_locations.dart';
 import '../providers/location_providers.dart';
+import '../widgets/saved_locations_list.dart';
 
 class LocationSearchScreen extends ConsumerStatefulWidget {
   const LocationSearchScreen({super.key});
@@ -16,6 +17,7 @@ class LocationSearchScreen extends ConsumerStatefulWidget {
 
 class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
   final _controller = TextEditingController();
+  bool _isLocating = false;
 
   @override
   void dispose() {
@@ -28,9 +30,36 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
     ref.read(locationSearchProvider.notifier).onQueryChanged(value);
   }
 
-  void _select(Location location) {
-    ref.read(selectedLocationProvider.notifier).select(location);
-    Navigator.of(context).pop();
+  /// Picking a search result also adds it to the saved cities.
+  Future<void> _selectResult(Location location) => _run(() async {
+        Navigator.of(context).pop();
+        final saved = ref.read(savedLocationsProvider.notifier);
+        await ref.read(selectedLocationProvider.notifier).select(location);
+        await saved.add(location);
+      });
+
+  Future<void> _selectSaved(Location location) => _run(() async {
+        Navigator.of(context).pop();
+        await ref.read(selectedLocationProvider.notifier).select(location);
+      });
+
+  Future<void> _useDevicePosition() async {
+    setState(() => _isLocating = true);
+    await _run(() async {
+      await ref.read(selectedLocationProvider.notifier).selectDevicePosition();
+      if (mounted) Navigator.of(context).pop();
+    });
+    if (mounted) setState(() => _isLocating = false);
+  }
+
+  /// Runs [action], showing any failure in a snack bar.
+  Future<void> _run(Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+    } on Exception catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userMessageFor(e))));
+    }
   }
 
   @override
@@ -43,7 +72,8 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
         title: TextField(
           key: const Key('search-field'),
           controller: _controller,
-          autofocus: true,
+          // With saved cities to pick from, the keyboard would be in the way.
+          autofocus: ref.read(savedLocationsProvider).isEmpty,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'Search for a city',
@@ -62,7 +92,18 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
           onChanged: _onChanged,
         ),
       ),
-      body: switch (results) {
+      body: query.isEmpty
+          ? SavedLocationsList(
+              locations: ref.watch(savedLocationsProvider),
+              selected: ref.watch(selectedLocationProvider),
+              isLocating: _isLocating,
+              onUseDevicePosition: _useDevicePosition,
+              onSelected: _selectSaved,
+              onRemoved: (location) => _run(
+                () => ref.read(savedLocationsProvider.notifier).remove(location),
+              ),
+            )
+          : switch (results) {
         AsyncLoading() => const Center(child: CircularProgressIndicator()),
         AsyncError(:final error) => ErrorView(
             error: error,
@@ -73,7 +114,7 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
         AsyncData(:final value) => _Results(
             query: query,
             locations: value,
-            onSelected: _select,
+            onSelected: _selectResult,
           ),
       },
     );

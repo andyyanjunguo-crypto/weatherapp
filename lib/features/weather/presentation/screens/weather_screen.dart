@@ -1,14 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/error_view.dart';
 import '../../../location/presentation/providers/location_providers.dart';
 import '../../../location/presentation/screens/location_search_screen.dart';
+import '../../../settings/presentation/providers/settings_providers.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../domain/entities/weather_forecast.dart';
 import '../providers/weather_providers.dart';
+import '../weather_details.dart';
+import '../weather_formatters.dart';
+import '../widgets/air_quality_card.dart';
+import '../widgets/clothing_advice_card.dart';
 import '../widgets/current_weather_card.dart';
 import '../widgets/daily_forecast_list.dart';
+import '../widgets/detail_grid.dart';
+import '../widgets/hourly_forecast_card.dart';
+import '../widgets/stale_forecast_banner.dart';
+import '../widgets/weather_background.dart';
+import 'day_detail_screen.dart';
 
 class WeatherScreen extends ConsumerWidget {
   const WeatherScreen({super.key});
@@ -23,7 +34,22 @@ class WeatherScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(location.name),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(location.name, overflow: TextOverflow.ellipsis),
+                ),
+                if (location.isDevicePosition) ...[
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.my_location,
+                    size: 16,
+                    semanticLabel: 'Your location',
+                  ),
+                ],
+              ],
+            ),
             if (location.subtitle.isNotEmpty)
               Text(
                 location.subtitle,
@@ -33,7 +59,7 @@ class WeatherScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Search city',
+            tooltip: 'Cities',
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -51,53 +77,94 @@ class WeatherScreen extends ConsumerWidget {
         ],
       ),
       body: forecast.when(
-        data: (data) => RefreshIndicator(
-          onRefresh: () => ref.read(weatherForecastProvider.notifier).refresh(),
-          child: _ForecastView(forecast: data),
+        data: (data) => WeatherBackground(
+          condition: data.current.condition,
+          isDay: data.current.isDay,
+          child: RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: _ForecastView(forecast: data),
+          ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorView(
           error: error,
-          onRetry: () => ref.read(weatherForecastProvider.notifier).refresh(),
+          onRetry: () => _refresh(ref),
         ),
       ),
     );
   }
+
+  Future<void> _refresh(WidgetRef ref) async {
+    await ref.read(selectedLocationProvider.notifier).updateDevicePosition();
+    ref.invalidate(airQualityProvider);
+    await ref.read(weatherForecastProvider.notifier).refresh();
+  }
 }
 
-class _ForecastView extends StatelessWidget {
+class _ForecastView extends ConsumerWidget {
   const _ForecastView({required this.forecast});
+
+  static const _hoursShown = 24;
+
+  /// Clothing advice looks this far ahead for rain: roughly a day out.
+  static const _adviceHours = 12;
 
   final WeatherForecast forecast;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final units = ref.watch(unitsProvider);
+    final current = forecast.current;
+    final today = forecast.daily.first;
+    final nextHours = forecast.nextHours(_hoursShown);
     final abbreviation = forecast.timezoneAbbreviation;
     final timezoneLabel = abbreviation.isEmpty
         ? forecast.timezone
         : '$abbreviation (${forecast.timezone})';
 
-    return ListView(
+    // Not a lazy list: there are only a few cards, and keeping them all built
+    // means the hourly strip doesn't lose its scroll position.
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
-      children: [
-        CurrentWeatherCard(
-          current: forecast.current,
-          timezoneLabel: timezoneLabel,
-        ),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            '${forecast.daily.length}-day forecast',
-            style: Theme.of(context).textTheme.titleMedium,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          if (forecast.isStale)
+            StaleForecastBanner(
+              updatedAt: '${DateFormat.E().format(current.time)} '
+                  '${formatTime(current.time, units)}',
+            ),
+          CurrentWeatherCard(
+            current: current,
+            timezoneLabel: timezoneLabel,
+            today: today,
+            yesterday: forecast.yesterday,
+            units: units,
           ),
-        ),
-        DailyForecastList(
-          days: forecast.daily,
-          today: forecast.current.time,
-        ),
-      ],
+          if (nextHours.isNotEmpty)
+            HourlyForecastCard(hours: nextHours, units: units, startsNow: true),
+          ClothingAdviceCard(
+            current: current,
+            nextHours: nextHours.take(_adviceHours).toList(),
+            units: units,
+          ),
+          DailyForecastList(
+            days: forecast.daily,
+            today: current.time,
+            units: units,
+            onSelected: (day) => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    DayDetailScreen(day: day, hours: forecast.hoursOf(day)),
+              ),
+            ),
+          ),
+          DetailGrid(details: currentDetails(current, today, units)),
+          AirQualityCard(airQuality: ref.watch(airQualityProvider)),
+        ],
+      ),
     );
   }
 }

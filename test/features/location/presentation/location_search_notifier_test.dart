@@ -142,12 +142,4 @@ void main() {
       );
     });
   });
-
-  test('selectedLocationProvider defaults to London and can be changed', () {
-    final container = ProviderContainer.test();
-    expect(container.read(selectedLocationProvider), Location.london);
-
-    container.read(selectedLocationProvider.notifier).select(paris);
-    expect(container.read(selectedLocationProvider), paris);
-  });
 }

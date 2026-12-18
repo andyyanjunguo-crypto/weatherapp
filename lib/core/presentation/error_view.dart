@@ -13,6 +13,15 @@ String userMessageFor(Object error) {
       'The weather service is unavailable (${statusCode ?? 'unknown'}).',
     ParseException() => 'Received unexpected data from the weather service.',
     StorageException() => 'Could not save your settings on this device.',
+    DeviceLocationException(:final reason) => switch (reason) {
+      DeviceLocationFailure.servicesDisabled =>
+        'Location is turned off. Turn it on in your device settings.',
+      DeviceLocationFailure.permissionDenied =>
+        'Location access is off for this app. Allow it in your device '
+            'settings, or search for a city.',
+      DeviceLocationFailure.unavailable =>
+        'Could not find your location. Please try again.',
+    },
   };
 }
 

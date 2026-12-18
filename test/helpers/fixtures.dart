@@ -14,7 +14,7 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
         'interval': 'seconds',
         'temperature_2m': '°C',
       },
-      'current': {
+      'current': <String, dynamic>{
         'time': '2026-12-11T14:45',
         'interval': 900,
         'temperature_2m': 8.4,
@@ -25,10 +25,32 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
         'weather_code': 61,
         'wind_speed_10m': 14.8,
         'wind_direction_10m': 225,
+        'pressure_msl': 1020.7,
+        'visibility': 10620.0,
+        'dew_point_2m': 5.7,
+        'uv_index': 0.4,
+      },
+      // Starts yesterday, like the rest of the response.
+      'hourly': {
+        'time': [
+          for (var day = 10; day <= 17; day++)
+            for (var hour = 0; hour < 24; hour++)
+              '2026-12-${day}T${hour.toString().padLeft(2, '0')}:00',
+        ],
+        'temperature_2m': [for (var i = 0; i < 192; i++) i / 10],
+        'precipitation_probability': [
+          for (var i = 0; i < 191; i++) i % 100,
+          null,
+        ],
+        'weather_code': [for (var i = 0; i < 192; i++) 3],
+        'is_day': [
+          for (var i = 0; i < 192; i++) i % 24 >= 8 && i % 24 < 16 ? 1 : 0,
+        ],
       },
       'daily_units': {'time': 'iso8601'},
       'daily': {
         'time': [
+          '2026-12-10',
           '2026-12-11',
           '2026-12-12',
           '2026-12-13',
@@ -37,10 +59,19 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
           '2026-12-16',
           '2026-12-17',
         ],
-        'temperature_2m_max': [9.1, 7.6, 6.0, 5.2, 8.8, 10.3, 9.9],
-        'temperature_2m_min': [4.2, 2.9, 1.1, -0.4, 3.0, 6.1, 5.5],
-        'precipitation_probability_max': [80, 35, 5, 0, 60, 90, null],
-        'weather_code': [61, 3, 0, 45, 80, 95, 71],
+        'temperature_2m_max': [7.2, 9.1, 7.6, 6.0, 5.2, 8.8, 10.3, 9.9],
+        'temperature_2m_min': [3.3, 4.2, 2.9, 1.1, -0.4, 3.0, 6.1, 5.5],
+        'precipitation_probability_max': [20, 80, 35, 5, 0, 60, 90, null],
+        'weather_code': [3, 61, 3, 0, 45, 80, 95, 71],
+        'sunrise': [
+          for (var day = 10; day <= 17; day++) '2026-12-${day}T07:58',
+        ],
+        'sunset': [
+          for (var day = 10; day <= 17; day++) '2026-12-${day}T15:51',
+        ],
+        'uv_index_max': [0.5, 0.6, 0.5, 0.4, 0.5, 0.5, 0.6, null],
+        'precipitation_sum': [0.0, 4.2, 1.0, 0.0, 0.0, 3.1, 8.4, 0.2],
+        'wind_speed_10m_max': [12, 21.5, 14, 9, 8, 19, 33, 20],
       },
     };
 
@@ -68,4 +99,16 @@ Map<String, dynamic> geocodingJson() => {
         },
       ],
       'generationtime_ms': 0.5,
+    };
+
+Map<String, dynamic> airQualityJson() => {
+      'current': <String, dynamic>{
+        'time': '2026-12-11T14:00',
+        'interval': 3600,
+        'european_aqi': 24,
+        'pm2_5': 6.5,
+        'pm10': 9.1,
+        'ozone': 51.0,
+        'nitrogen_dioxide': 18.2,
+      },
     };

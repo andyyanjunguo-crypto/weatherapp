@@ -1,75 +1,160 @@
 import '../../../../core/error/app_exception.dart';
+import '../../domain/entities/daylight.dart';
 import '../../domain/entities/weather_condition.dart';
 import '../../domain/entities/weather_forecast.dart';
 
 /// The Open-Meteo `/v1/forecast` response. Parsing failures surface as
 /// `TypeError`/`FormatException` (or a [ParseException] for inconsistent
-/// arrays); the data source wraps them via `parseOrThrow`.
+/// arrays); the data sources wrap them via `parseOrThrow`.
 class ForecastResponseModel {
   const ForecastResponseModel({
     required this.timezone,
     required this.timezoneAbbreviation,
     required this.current,
     required this.daily,
+    required this.hourly,
+    required this.yesterday,
   });
 
   factory ForecastResponseModel.fromJson(Map<String, dynamic> json) {
-    final current = json['current'] as Map<String, dynamic>;
-    final daily = json['daily'] as Map<String, dynamic>;
+    final current = _current(json['current'] as Map<String, dynamic>);
+    final now = current.time;
+    final today = DateTime(now.year, now.month, now.day);
 
-    final dates = _list(daily, 'time');
-    final maxTemps = _list(daily, 'temperature_2m_max');
-    final minTemps = _list(daily, 'temperature_2m_min');
-    final precip = _list(daily, 'precipitation_probability_max');
-    final codes = _list(daily, 'weather_code');
-
-    final lengths = {maxTemps.length, minTemps.length, precip.length, codes.length};
-    if (lengths.length != 1 || lengths.single != dates.length) {
-      throw const ParseException('Daily arrays have mismatched lengths');
+    // The request includes one past day, so split it off.
+    final days = _daily(json['daily'] as Map<String, dynamic>);
+    final past = days.where((d) => d.date.isBefore(today));
+    final upcoming = days.where((d) => !d.date.isBefore(today)).toList();
+    if (upcoming.isEmpty) {
+      throw const ParseException('The forecast does not include today');
     }
 
     return ForecastResponseModel(
       timezone: json['timezone'] as String,
       timezoneAbbreviation: json['timezone_abbreviation'] as String? ?? '',
-      current: CurrentWeather(
-        time: DateTime.parse(current['time'] as String),
-        temperature: _double(current['temperature_2m']),
-        apparentTemperature: _double(current['apparent_temperature']),
-        relativeHumidity: (current['relative_humidity_2m'] as num).round(),
-        precipitation: _double(current['precipitation']),
-        windSpeed: _double(current['wind_speed_10m']),
-        windDirection: (current['wind_direction_10m'] as num).round(),
-        isDay: (current['is_day'] as num) == 1,
-        condition:
-            WeatherCondition.fromWmoCode((current['weather_code'] as num).toInt()),
-      ),
-      daily: [
-        for (var i = 0; i < dates.length; i++)
-          DailyForecast(
-            date: DateTime.parse(dates[i] as String),
-            maxTemperature: _double(maxTemps[i]),
-            minTemperature: _double(minTemps[i]),
-            precipitationProbability: (precip[i] as num?)?.round(),
-            condition: WeatherCondition.fromWmoCode((codes[i] as num).toInt()),
-          ),
-      ],
+      current: current,
+      daily: upcoming,
+      hourly: _hourly(json['hourly'] as Map<String, dynamic>)
+          .where((h) => !h.time.isBefore(today))
+          .toList(),
+      yesterday: past.isEmpty ? null : past.last,
     );
   }
 
   final String timezone;
   final String timezoneAbbreviation;
   final CurrentWeather current;
+
+  /// Starts with today.
   final List<DailyForecast> daily;
 
-  WeatherForecast toEntity() => WeatherForecast(
+  /// Starts at 00:00 today.
+  final List<HourlyForecast> hourly;
+  final DailyForecast? yesterday;
+
+  WeatherForecast toEntity({bool isStale = false}) => WeatherForecast(
         timezone: timezone,
         timezoneAbbreviation: timezoneAbbreviation,
         current: current,
         daily: daily,
+        hourly: hourly,
+        yesterday: yesterday,
+        isStale: isStale,
       );
 
-  static List<dynamic> _list(Map<String, dynamic> json, String key) =>
-      json[key] as List<dynamic>;
+  static CurrentWeather _current(Map<String, dynamic> json) => CurrentWeather(
+        time: DateTime.parse(json['time'] as String),
+        temperature: _double(json['temperature_2m']),
+        apparentTemperature: _double(json['apparent_temperature']),
+        relativeHumidity: (json['relative_humidity_2m'] as num).round(),
+        precipitation: _double(json['precipitation']),
+        windSpeed: _double(json['wind_speed_10m']),
+        windDirection: (json['wind_direction_10m'] as num).round(),
+        isDay: (json['is_day'] as num) == 1,
+        condition: _condition(json['weather_code']),
+        pressure: _doubleOrNull(json['pressure_msl']),
+        visibility: _doubleOrNull(json['visibility']),
+        dewPoint: _doubleOrNull(json['dew_point_2m']),
+        uvIndex: _doubleOrNull(json['uv_index']),
+      );
+
+  static List<DailyForecast> _daily(Map<String, dynamic> json) {
+    final column = _columns(json, what: 'Daily');
+    final dates = column('time');
+    final maxTemps = column('temperature_2m_max');
+    final minTemps = column('temperature_2m_min');
+    final precip = column('precipitation_probability_max');
+    final codes = column('weather_code');
+    final sunrises = column('sunrise');
+    final sunsets = column('sunset');
+    final uv = column('uv_index_max');
+    final precipSums = column('precipitation_sum');
+    final winds = column('wind_speed_10m_max');
+
+    return [
+      for (var i = 0; i < dates.length; i++)
+        DailyForecast(
+          date: DateTime.parse(dates[i] as String),
+          maxTemperature: _double(maxTemps[i]),
+          minTemperature: _double(minTemps[i]),
+          precipitationProbability: (precip[i] as num?)?.round(),
+          condition: _condition(codes[i]),
+          daylight: _daylight(sunrises[i], sunsets[i]),
+          uvIndexMax: _doubleOrNull(uv[i]),
+          precipitationSum: _doubleOrNull(precipSums[i]),
+          windSpeedMax: _doubleOrNull(winds[i]),
+        ),
+    ];
+  }
+
+  static List<HourlyForecast> _hourly(Map<String, dynamic> json) {
+    final column = _columns(json, what: 'Hourly');
+    final times = column('time');
+    final temps = column('temperature_2m');
+    final precip = column('precipitation_probability');
+    final codes = column('weather_code');
+    final isDay = column('is_day');
+
+    return [
+      for (var i = 0; i < times.length; i++)
+        HourlyForecast(
+          time: DateTime.parse(times[i] as String),
+          temperature: _double(temps[i]),
+          precipitationProbability: (precip[i] as num?)?.round(),
+          isDay: (isDay[i] as num) == 1,
+          condition: _condition(codes[i]),
+        ),
+    ];
+  }
+
+  /// Reads the API's parallel arrays, checking that each one is as long as
+  /// `time`.
+  static List<dynamic> Function(String key) _columns(
+    Map<String, dynamic> json, {
+    required String what,
+  }) {
+    final length = (json['time'] as List<dynamic>).length;
+    return (key) {
+      final values = json[key] as List<dynamic>;
+      if (values.length != length) {
+        throw ParseException('$what arrays have mismatched lengths');
+      }
+      return values;
+    };
+  }
+
+  static Daylight _daylight(Object? sunrise, Object? sunset) =>
+      sunrise == null || sunset == null
+          ? const Daylight.unknown()
+          : Daylight.between(
+              DateTime.parse(sunrise as String),
+              DateTime.parse(sunset as String),
+            );
+
+  static WeatherCondition _condition(Object? code) =>
+      WeatherCondition.fromWmoCode((code as num).toInt());
 
   static double _double(Object? value) => (value as num).toDouble();
+
+  static double? _doubleOrNull(Object? value) => (value as num?)?.toDouble();
 }

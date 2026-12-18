@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:weather_app/features/location/domain/entities/location.dart';
 import 'package:weather_app/features/location/domain/repositories/location_repository.dart';
+import 'package:weather_app/features/location/domain/repositories/device_location_repository.dart';
+import 'package:weather_app/features/weather/domain/entities/air_quality.dart';
+import 'package:weather_app/features/weather/domain/entities/daylight.dart';
 import 'package:weather_app/features/weather/domain/entities/weather_condition.dart';
 import 'package:weather_app/features/weather/domain/entities/weather_forecast.dart';
+import 'package:weather_app/features/weather/domain/repositories/air_quality_repository.dart';
 import 'package:weather_app/features/weather/domain/repositories/weather_repository.dart';
 
 WeatherForecast sampleForecast({
   String timezone = 'Europe/London',
   double temperature = 8.4,
+  WeatherCondition condition = WeatherCondition.rain,
+  bool isDay = true,
+  bool isStale = false,
 }) =>
     WeatherForecast(
       timezone: timezone,
@@ -21,8 +28,12 @@ WeatherForecast sampleForecast({
         precipitation: 0.2,
         windSpeed: 14.8,
         windDirection: 225,
-        isDay: true,
-        condition: WeatherCondition.rain,
+        isDay: isDay,
+        condition: condition,
+        pressure: 1020.7,
+        visibility: 10620,
+        dewPoint: 5.3,
+        uvIndex: 0.4,
       ),
       daily: [
         for (var i = 0; i < 7; i++)
@@ -32,8 +43,33 @@ WeatherForecast sampleForecast({
             minTemperature: 3.0 + i,
             precipitationProbability: i * 10,
             condition: WeatherCondition.overcast,
+            daylight: SunTimes(
+              sunrise: DateTime(2026, 12, 11 + i, 7, 58),
+              sunset: DateTime(2026, 12, 11 + i, 15, 51),
+            ),
+            uvIndexMax: 1,
+            precipitationSum: 1.5,
+            windSpeedMax: 22,
           ),
       ],
+      hourly: [
+        for (var i = 0; i < 7 * 24; i++)
+          HourlyForecast(
+            time: DateTime(2026, 12, 11, i),
+            temperature: 5 + i % 24 / 10,
+            precipitationProbability: 40,
+            isDay: i % 24 >= 8 && i % 24 < 16,
+            condition: condition,
+          ),
+      ],
+      yesterday: DailyForecast(
+        date: DateTime(2026, 12, 10),
+        maxTemperature: 7,
+        minTemperature: 2,
+        precipitationProbability: 0,
+        condition: WeatherCondition.clear,
+      ),
+      isStale: isStale,
     );
 
 typedef ForecastRequest = ({double latitude, double longitude, String timezone});
@@ -53,7 +89,47 @@ class FakeWeatherRepository implements WeatherRepository {
   }) async {
     requests.add((latitude: latitude, longitude: longitude, timezone: timezone));
     if (error != null) throw error!;
-    return result ?? sampleForecast(timezone: timezone);
+    // Like the real API, resolves `auto` to the location's own timezone.
+    return result ??
+        sampleForecast(
+          timezone: timezone == 'auto' ? 'Europe/London' : timezone,
+        );
+  }
+}
+
+class FakeAirQualityRepository implements AirQualityRepository {
+  Object? error;
+
+  @override
+  Future<AirQuality> getCurrent({
+    required double latitude,
+    required double longitude,
+  }) async {
+    if (error != null) throw error!;
+    return const AirQuality(
+      europeanAqi: 24,
+      pm25: 6.5,
+      pm10: 9.1,
+      ozone: 51,
+      nitrogenDioxide: 18.2,
+    );
+  }
+}
+
+class FakeDeviceLocationRepository implements DeviceLocationRepository {
+  FakeDeviceLocationRepository({this.location = leeds, this.error});
+
+  Location location;
+  Object? error;
+
+  /// The `askPermission` value of each call.
+  final calls = <bool>[];
+
+  @override
+  Future<Location> getCurrent({bool askPermission = true}) async {
+    calls.add(askPermission);
+    if (error != null) throw error!;
+    return location;
   }
 }
 
@@ -83,4 +159,14 @@ const paris = Location(
   longitude: 2.3488,
   region: 'Île-de-France',
   country: 'France',
+);
+
+/// A device position, as opposed to a city the user chose.
+const leeds = Location(
+  name: 'Leeds',
+  latitude: 53.8,
+  longitude: -1.55,
+  region: 'England',
+  country: 'United Kingdom',
+  isDevicePosition: true,
 );

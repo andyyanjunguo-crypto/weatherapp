@@ -39,6 +39,8 @@ dependencies:
   http: ^1.7.0
   shared_preferences: ^2.5.6
   intl: ^0.20.3
+  geolocator: ^14.2.0
+  geocoding: ^5.1.0
 
 dev_dependencies:
   flutter_test:

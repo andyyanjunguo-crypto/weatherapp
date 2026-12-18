@@ -6,6 +6,7 @@ import 'package:weather_app/core/storage/storage_providers.dart';
 import 'package:weather_app/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:weather_app/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:weather_app/features/settings/domain/entities/timezone_option.dart';
+import 'package:weather_app/features/settings/domain/entities/unit_preferences.dart';
 import 'package:weather_app/features/settings/domain/repositories/settings_repository.dart';
 import 'package:weather_app/features/settings/domain/usecases/save_timezone.dart';
 import 'package:weather_app/features/settings/presentation/providers/settings_providers.dart';
@@ -16,6 +17,13 @@ class _FailingSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> saveTimezone(String timezoneId) =>
+      Future.error(const StorageException('disk full'));
+
+  @override
+  UnitPreferences getUnits() => const UnitPreferences();
+
+  @override
+  Future<void> saveUnits(UnitPreferences units) =>
       Future.error(const StorageException('disk full'));
 }
 
@@ -28,9 +36,9 @@ void main() {
   }
 
   group('TimezoneOption', () {
-    test('defaults to UK time', () {
-      expect(TimezoneOption.defaultId, 'Europe/London');
-      expect(TimezoneOption.supported.first.id, 'Europe/London');
+    test('defaults to the location\'s local time', () {
+      expect(TimezoneOption.defaultId, 'auto');
+      expect(TimezoneOption.supported.first.id, 'auto');
     });
 
     test('has no duplicate IDs', () {
@@ -40,11 +48,11 @@ void main() {
   });
 
   group('SettingsRepositoryImpl', () {
-    test('returns Europe/London when nothing is saved', () async {
+    test('returns auto when nothing is saved', () async {
       final repo = SettingsRepositoryImpl(
         SettingsLocalDataSource(await prefsWith({})),
       );
-      expect(repo.getTimezone(), 'Europe/London');
+      expect(repo.getTimezone(), 'auto');
     });
 
     test('returns the saved timezone', () async {
@@ -90,9 +98,9 @@ void main() {
       expect(container.read(timezoneProvider), 'Europe/Paris');
     });
 
-    test('defaults to Europe/London', () async {
+    test('defaults to auto', () async {
       final container = await containerWith({});
-      expect(container.read(timezoneProvider), 'Europe/London');
+      expect(container.read(timezoneProvider), 'auto');
     });
 
     test('setTimezone updates state and survives a restart', () async {
@@ -118,7 +126,51 @@ void main() {
         container.read(timezoneProvider.notifier).setTimezone('UTC'),
         throwsA(isA<StorageException>()),
       );
-      expect(container.read(timezoneProvider), 'Europe/London');
+      expect(container.read(timezoneProvider), 'auto');
+    });
+  });
+
+  group('unitsProvider', () {
+    Future<ProviderContainer> container({SettingsRepository? repository}) async =>
+        ProviderContainer.test(overrides: [
+          sharedPreferencesProvider
+              .overrideWithValue(await SharedPreferences.getInstance()),
+          if (repository != null)
+            settingsRepositoryProvider.overrideWithValue(repository),
+        ]);
+
+    const imperial = UnitPreferences(
+      temperature: TemperatureUnit.fahrenheit,
+      windSpeed: WindSpeedUnit.milesPerHour,
+      timeFormat: TimeFormat.twelveHour,
+    );
+
+    test('defaults to metric and 24-hour time', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect((await container()).read(unitsProvider), const UnitPreferences());
+    });
+
+    test('changes survive a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      await (await container()).read(unitsProvider.notifier).setUnits(imperial);
+      expect((await container()).read(unitsProvider), imperial);
+    });
+
+    test('ignores an unknown saved value', () async {
+      SharedPreferences.setMockInitialValues(
+        {SettingsLocalDataSource.temperatureUnitKey: 'kelvin'},
+      );
+      expect((await container()).read(unitsProvider), const UnitPreferences());
+    });
+
+    test('keeps the old value when saving fails', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = await container(repository: _FailingSettingsRepository());
+      await expectLater(
+        c.read(unitsProvider.notifier).setUnits(imperial),
+        throwsA(isA<StorageException>()),
+      );
+      expect(c.read(unitsProvider), const UnitPreferences());
     });
   });
 }
