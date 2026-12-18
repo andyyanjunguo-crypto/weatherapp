@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../settings/domain/entities/unit_preferences.dart';
 import '../../domain/entities/weather_forecast.dart';
 import '../weather_formatters.dart';
+import 'glass_panel.dart';
 
 /// Practical "what to wear" advice derived from the current conditions
 /// and any rain or snow on the way.
@@ -26,9 +27,7 @@ class ClothingAdviceCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final advice = clothingAdvice(current, nextHours, units);
 
-    return Card(
-      elevation: 0,
-      color: colors.surfaceContainerHighest,
+    return GlassPanel(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -75,12 +74,12 @@ ClothingAdvice clothingAdvice(
   final laterWet = wet
       ? null
       : nextHours
-          .where(
-            (h) =>
-                h.time.isAfter(current.time) &&
-                (h.precipitationProbability ?? 0) >= _likelyPercent,
-          )
-          .firstOrNull;
+            .where(
+              (h) =>
+                  h.time.isAfter(current.time) &&
+                  (h.precipitationProbability ?? 0) >= _likelyPercent,
+            )
+            .firstOrNull;
 
   final base = switch (current.apparentTemperature) {
     >= 28 => 'It\'s hot — light, breathable clothing like a t-shirt and shorts',
@@ -98,9 +97,9 @@ ClothingAdvice clothingAdvice(
     else if (laterWet != null)
       laterWet.condition.isSnowy
           ? 'Snow is likely around ${formatHour(laterWet.time, units)}, so '
-              'wear waterproof boots'
+                'wear waterproof boots'
           : 'Rain is likely around ${formatHour(laterWet.time, units)}, so '
-              'take an umbrella',
+                'take an umbrella',
     if (!wet && current.windSpeed >= 30)
       'It\'s windy, so a windproof layer helps',
   ];

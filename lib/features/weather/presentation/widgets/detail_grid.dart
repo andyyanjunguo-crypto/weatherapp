@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'glass_panel.dart';
+
 /// One value in a [DetailGrid], such as "Pressure: 1021 hPa".
 typedef Detail = ({IconData icon, String label, String value, String? note});
 
@@ -40,9 +42,7 @@ class _DetailCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final note = detail.note;
-    return Card(
-      elevation: 0,
-      color: colors.surfaceContainerHighest,
+    return GlassPanel(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: MergeSemantics(
@@ -56,8 +56,9 @@ class _DetailCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       detail.label,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: colors.onSurfaceVariant),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],

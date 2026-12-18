@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../settings/domain/entities/unit_preferences.dart';
 import '../../domain/entities/weather_forecast.dart';
 import '../weather_formatters.dart';
+import 'glass_panel.dart';
 
 class DailyForecastList extends StatelessWidget {
   const DailyForecastList({
@@ -27,10 +28,7 @@ class DailyForecastList extends StatelessWidget {
     final lowest = days.map((d) => d.minTemperature).reduce(math.min);
     final highest = days.map((d) => d.maxTemperature).reduce(math.max);
 
-    return Card(
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      clipBehavior: Clip.antiAlias,
+    return GlassPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,8 +101,9 @@ class _DayRow extends StatelessWidget {
               width: 40,
               child: Text(
                 probability == null ? '' : '$probability%',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.primary),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
             SizedBox(
@@ -112,8 +111,9 @@ class _DayRow extends StatelessWidget {
               child: Text(
                 formatTemperature(day.minTemperature, units),
                 textAlign: TextAlign.end,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -137,9 +137,8 @@ class _DayRow extends StatelessWidget {
     );
   }
 
-  double _position(double temperature) => highest == lowest
-      ? 0
-      : (temperature - lowest) / (highest - lowest);
+  double _position(double temperature) =>
+      highest == lowest ? 0 : (temperature - lowest) / (highest - lowest);
 }
 
 /// Shows where a day's range falls within the whole week's range.
@@ -159,8 +158,10 @@ class _TemperatureBar extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         // Never narrower than a dot.
-        final barWidth =
-            math.min(width, math.max(_height, (end - start) * width));
+        final barWidth = math.min(
+          width,
+          math.max(_height, (end - start) * width),
+        );
         return Container(
           height: _height,
           decoration: BoxDecoration(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../settings/domain/entities/unit_preferences.dart';
 import '../../domain/entities/weather_forecast.dart';
 import '../weather_formatters.dart';
+import 'glass_panel.dart';
 
 /// A sideways-scrolling strip with one column per hour.
 class HourlyForecastCard extends StatelessWidget {
@@ -22,10 +23,7 @@ class HourlyForecastCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest,
-      clipBehavior: Clip.antiAlias,
+    return GlassPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -93,8 +91,9 @@ class _HourColumn extends StatelessWidget {
               semanticsLabel: probability == null
                   ? null
                   : '$probability% chance of rain or snow',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.primary),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/air_quality.dart';
+import 'glass_panel.dart';
 
 class AirQualityCard extends StatelessWidget {
   const AirQualityCard({super.key, required this.airQuality});
@@ -11,9 +12,7 @@ class AirQualityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest,
+    return GlassPanel(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -23,7 +22,8 @@ class AirQualityCard extends StatelessWidget {
             const SizedBox(height: 8),
             airQuality.when(
               data: _AirQualityDetails.new,
-              loading: () => Text('Loading…', style: theme.textTheme.bodyMedium),
+              loading: () =>
+                  Text('Loading…', style: theme.textTheme.bodyMedium),
               error: (_, _) => Text(
                 'Not available right now.',
                 style: theme.textTheme.bodyMedium,
@@ -88,11 +88,11 @@ class _AirQualityDetails extends StatelessWidget {
   }
 
   static Color _colorFor(AirQualityLevel level) => switch (level) {
-        AirQualityLevel.good => const Color(0xFF26A69A),
-        AirQualityLevel.fair => const Color(0xFF66BB6A),
-        AirQualityLevel.moderate => const Color(0xFFFFB300),
-        AirQualityLevel.poor => const Color(0xFFEF5350),
-        AirQualityLevel.veryPoor => const Color(0xFFAD1457),
-        AirQualityLevel.extremelyPoor => const Color(0xFF7B1FA2),
-      };
+    AirQualityLevel.good => const Color(0xFF26A69A),
+    AirQualityLevel.fair => const Color(0xFF66BB6A),
+    AirQualityLevel.moderate => const Color(0xFFFFB300),
+    AirQualityLevel.poor => const Color(0xFFEF5350),
+    AirQualityLevel.veryPoor => const Color(0xFFAD1457),
+    AirQualityLevel.extremelyPoor => const Color(0xFF7B1FA2),
+  };
 }
