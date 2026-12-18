@@ -14,7 +14,7 @@ A Flutter weather app for iOS and Android, built on
 - Offline fallback: the last forecast for the 10 most recent places, for up to
   24 hours
 - Settings for °C/°F, km/h or mph, 12/24-hour time, and the timezone (default:
-  the location's **local time**), saved on the device
+  the location's **local time**), saved on the device.
 
 ## Getting started
 
