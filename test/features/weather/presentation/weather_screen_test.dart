@@ -40,6 +40,7 @@ void main() {
           locationRepositoryProvider.overrideWithValue(locationRepo),
           deviceLocationRepositoryProvider.overrideWithValue(deviceRepo),
           airQualityRepositoryProvider.overrideWithValue(airQualityRepo),
+          ...backgroundFeatureOverrides(),
         ],
         retry: (_, _) => null,
         child: const WeatherApp(),
@@ -243,6 +244,10 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Paris'), 100);
+    // Settings has grown: make sure the whole row is on screen, not just
+    // its top edge.
+    await tester.ensureVisible(find.text('Paris'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Paris'));
     await tester.pumpAndSettle();
     await tester.pageBack();

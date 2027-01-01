@@ -10,6 +10,8 @@ class SettingsLocalDataSource {
   static const temperatureUnitKey = 'settings.temperatureUnit';
   static const windSpeedUnitKey = 'settings.windSpeedUnit';
   static const timeFormatKey = 'settings.timeFormat';
+  static const precipitationUnitKey = 'settings.precipitationUnit';
+  static const pressureUnitKey = 'settings.pressureUnit';
 
   final SharedPreferences _prefs;
 
@@ -36,6 +38,16 @@ class SettingsLocalDataSource {
         TimeFormat.values,
         defaults.timeFormat,
       ),
+      precipitation: _readEnum(
+        precipitationUnitKey,
+        PrecipitationUnit.values,
+        defaults.precipitation,
+      ),
+      pressure: _readEnum(
+        pressureUnitKey,
+        PressureUnit.values,
+        defaults.pressure,
+      ),
     );
   }
 
@@ -43,6 +55,8 @@ class SettingsLocalDataSource {
     await _write(temperatureUnitKey, units.temperature.name);
     await _write(windSpeedUnitKey, units.windSpeed.name);
     await _write(timeFormatKey, units.timeFormat.name);
+    await _write(precipitationUnitKey, units.precipitation.name);
+    await _write(pressureUnitKey, units.pressure.name);
   }
 
   T _readEnum<T extends Enum>(String key, List<T> values, T fallback) =>

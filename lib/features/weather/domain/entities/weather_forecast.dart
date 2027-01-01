@@ -1,4 +1,5 @@
 import 'daylight.dart';
+import 'precipitation_nowcast.dart';
 import 'weather_condition.dart';
 
 /// Units follow Open-Meteo's defaults: °C, km/h, mm, %.
@@ -21,6 +22,7 @@ class CurrentWeather {
     this.visibility,
     this.dewPoint,
     this.uvIndex,
+    this.windGusts,
   });
 
   final DateTime time;
@@ -45,6 +47,9 @@ class CurrentWeather {
   final double? visibility;
   final double? dewPoint;
   final double? uvIndex;
+
+  /// km/h. Null in forecasts saved by older versions of the app.
+  final double? windGusts;
 }
 
 class HourlyForecast {
@@ -54,6 +59,10 @@ class HourlyForecast {
     required this.precipitationProbability,
     required this.isDay,
     required this.condition,
+    this.precipitation,
+    this.windSpeed,
+    this.windDirection,
+    this.windGusts,
   });
 
   final DateTime time;
@@ -63,6 +72,21 @@ class HourlyForecast {
   final int? precipitationProbability;
   final bool isDay;
   final WeatherCondition condition;
+
+  // Null when the API has no value, and in forecasts saved by older versions
+  // of the app.
+
+  /// mm in the preceding hour.
+  final double? precipitation;
+
+  /// km/h.
+  final double? windSpeed;
+
+  /// Degrees the wind is blowing from, 0–360 (0 = north).
+  final int? windDirection;
+
+  /// km/h.
+  final double? windGusts;
 }
 
 class DailyForecast {
@@ -76,6 +100,8 @@ class DailyForecast {
     this.uvIndexMax,
     this.precipitationSum,
     this.windSpeedMax,
+    this.windGustsMax,
+    this.windDirectionDominant,
   });
 
   final DateTime date;
@@ -89,6 +115,10 @@ class DailyForecast {
   final double? uvIndexMax;
   final double? precipitationSum;
   final double? windSpeedMax;
+  final double? windGustsMax;
+
+  /// Degrees the wind mostly blows from, 0–360 (0 = north).
+  final int? windDirectionDominant;
 }
 
 class WeatherForecast {
@@ -100,6 +130,8 @@ class WeatherForecast {
     this.hourly = const [],
     this.yesterday,
     this.isStale = false,
+    this.minutely = const [],
+    this.utcOffset,
   });
 
   /// Resolved IANA timezone, e.g. `Europe/London` (never `auto`).
@@ -119,6 +151,18 @@ class WeatherForecast {
   /// True when this is a saved copy, shown because the latest forecast could
   /// not be loaded.
   final bool isStale;
+
+  /// Rain and snow in 15-minute steps for the next few hours, starting with
+  /// the step in progress. Empty in forecasts saved by older versions.
+  final List<MinutelyPrecipitation> minutely;
+
+  /// How far the forecast's wall-clock times are ahead of UTC, for lining up
+  /// data that comes in UTC. Null if unknown.
+  final Duration? utcOffset;
+
+  /// What the next two hours of [minutely] hold.
+  PrecipitationNowcast get nowcast =>
+      PrecipitationNowcast.from(minutely, now: current.time);
 
   /// The next [count] hours, starting with the one in progress.
   List<HourlyForecast> nextHours(int count) {

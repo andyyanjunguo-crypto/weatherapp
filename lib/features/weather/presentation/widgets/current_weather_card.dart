@@ -115,7 +115,7 @@ class CurrentWeatherCard extends StatelessWidget {
               _Stat(
                 icon: Icons.umbrella_outlined,
                 label: 'Precip.',
-                value: '${current.precipitation.toStringAsFixed(1)} mm',
+                value: formatPrecipitation(current.precipitation, units),
               ),
             ],
           ),

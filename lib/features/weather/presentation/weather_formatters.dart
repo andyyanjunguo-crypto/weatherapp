@@ -24,6 +24,26 @@ String formatWindSpeed(
     '${units.windSpeed.fromKilometres(kmPerHour).round()} '
     '${units.windSpeed.symbol}';
 
+/// "1.2 mm" or "0.05 in".
+String formatPrecipitation(
+  double millimetres, [
+  UnitPreferences units = const UnitPreferences(),
+]) {
+  final unit = units.precipitation;
+  return '${unit.fromMillimetres(millimetres).toStringAsFixed(unit.decimals)} '
+      '${unit.symbol}';
+}
+
+/// "1021 hPa", "30.14 inHg" or "766 mmHg".
+String formatPressure(
+  double hPa, [
+  UnitPreferences units = const UnitPreferences(),
+]) {
+  final unit = units.pressure;
+  return '${unit.fromHectopascals(hPa).toStringAsFixed(unit.decimals)} '
+      '${unit.symbol}';
+}
+
 /// One decimal below 10 ("2.5 km"), whole numbers above ("24 km").
 String formatVisibility(
   double metres, [

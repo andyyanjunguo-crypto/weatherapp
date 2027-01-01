@@ -102,6 +102,11 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
               onRemoved: (location) => _run(
                 () => ref.read(savedLocationsProvider.notifier).remove(location),
               ),
+              onReordered: (from, to) => _run(
+                () => ref
+                    .read(savedLocationsProvider.notifier)
+                    .reorder(from: from, to: to),
+              ),
             )
           : switch (results) {
         AsyncLoading() => const Center(child: CircularProgressIndicator()),

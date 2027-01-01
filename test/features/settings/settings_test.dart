@@ -143,6 +143,8 @@ void main() {
       temperature: TemperatureUnit.fahrenheit,
       windSpeed: WindSpeedUnit.milesPerHour,
       timeFormat: TimeFormat.twelveHour,
+      precipitation: PrecipitationUnit.inches,
+      pressure: PressureUnit.inchesOfMercury,
     );
 
     test('defaults to metric and 24-hour time', () async {

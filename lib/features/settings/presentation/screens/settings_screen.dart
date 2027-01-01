@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/error_view.dart';
+import '../../../notifications/presentation/screens/notification_settings_screen.dart';
 import '../../domain/entities/timezone_option.dart';
 import '../../domain/entities/unit_preferences.dart';
 import '../providers/settings_providers.dart';
@@ -18,6 +19,18 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notifications'),
+            subtitle: const Text('Daily forecast and rain alerts'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationSettingsScreen(),
+              ),
+            ),
+          ),
+          const Divider(),
           _Choice<TemperatureUnit>(
             title: 'Temperature',
             options: {
@@ -35,6 +48,24 @@ class SettingsScreen extends ConsumerWidget {
             selected: units.windSpeed,
             onSelected: (value) =>
                 _setUnits(context, ref, units.copyWith(windSpeed: value)),
+          ),
+          _Choice<PrecipitationUnit>(
+            title: 'Rain and snow',
+            options: {
+              for (final unit in PrecipitationUnit.values) unit: unit.label,
+            },
+            selected: units.precipitation,
+            onSelected: (value) =>
+                _setUnits(context, ref, units.copyWith(precipitation: value)),
+          ),
+          _Choice<PressureUnit>(
+            title: 'Pressure',
+            options: {
+              for (final unit in PressureUnit.values) unit: unit.symbol,
+            },
+            selected: units.pressure,
+            onSelected: (value) =>
+                _setUnits(context, ref, units.copyWith(pressure: value)),
           ),
           _Choice<TimeFormat>(
             title: 'Time format',

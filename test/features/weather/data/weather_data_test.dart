@@ -13,6 +13,7 @@ import 'package:weather_app/features/weather/data/models/forecast_response_model
 import 'package:weather_app/features/weather/data/repositories/weather_repository_impl.dart';
 import 'package:weather_app/features/weather/domain/entities/air_quality.dart';
 import 'package:weather_app/features/weather/domain/entities/daylight.dart';
+import 'package:weather_app/features/weather/domain/entities/precipitation_nowcast.dart';
 import 'package:weather_app/features/weather/domain/entities/weather_condition.dart';
 import 'package:weather_app/features/weather/domain/entities/weather_forecast.dart';
 
@@ -47,12 +48,17 @@ void main() {
         'longitude': '-0.12',
         'current': 'temperature_2m,relative_humidity_2m,apparent_temperature,'
             'is_day,precipitation,weather_code,wind_speed_10m,'
-            'wind_direction_10m,pressure_msl,visibility,dew_point_2m,uv_index',
+            'wind_direction_10m,pressure_msl,visibility,dew_point_2m,uv_index,'
+            'wind_gusts_10m',
         'hourly': 'temperature_2m,precipitation_probability,weather_code,'
-            'is_day',
+            'is_day,precipitation,wind_speed_10m,wind_direction_10m,'
+            'wind_gusts_10m',
         'daily': 'temperature_2m_max,temperature_2m_min,'
             'precipitation_probability_max,weather_code,sunrise,sunset,'
-            'uv_index_max,precipitation_sum,wind_speed_10m_max',
+            'uv_index_max,precipitation_sum,wind_speed_10m_max,'
+            'wind_gusts_10m_max,wind_direction_10m_dominant',
+        'minutely_15': 'precipitation',
+        'forecast_minutely_15': '12',
         'timezone': 'auto',
         'forecast_days': '7',
         'past_days': '1',
@@ -119,6 +125,56 @@ void main() {
       expect(model.daily.last.precipitationProbability, isNull);
       expect(model.daily.last.uvIndexMax, isNull);
       expect(model.daily.last.condition, WeatherCondition.snow);
+    });
+
+    test('parses wind gusts and directions', () {
+      final model = ForecastResponseModel.fromJson(forecastJson());
+
+      expect(model.current.windGusts, 31.3);
+      expect(model.daily.first.windGustsMax, 44.6);
+      expect(model.daily.first.windDirectionDominant, 225);
+      expect(model.daily.last.windGustsMax, isNull);
+      final firstHour = model.hourly.first; // 00:00 on the 11th.
+      expect(firstHour.windSpeed, 14);
+      expect(firstHour.windGusts, 24);
+      expect(firstHour.windDirection, 0);
+      expect(firstHour.precipitation, closeTo(0.0, 1e-9));
+      expect(model.hourly.last.windDirection, isNull);
+    });
+
+    test('parses 15-minute precipitation, skipping missing steps', () {
+      final model = ForecastResponseModel.fromJson(forecastJson());
+
+      expect(model.minutely, hasLength(11));
+      expect(model.minutely.first.time, DateTime(2026, 12, 11, 14, 45));
+      expect(model.minutely[2].time, DateTime(2026, 12, 11, 15, 15));
+      expect(model.minutely[2].precipitation, 0.3);
+    });
+
+    test('still parses a forecast saved before the wind and 15-minute fields',
+        () {
+      final json = forecastJson();
+      json.remove('minutely_15');
+      (json['current'] as Map).remove('wind_gusts_10m');
+      final hourly = json['hourly'] as Map;
+      for (final key in [
+        'precipitation',
+        'wind_speed_10m',
+        'wind_direction_10m',
+        'wind_gusts_10m',
+      ]) {
+        hourly.remove(key);
+      }
+      final daily = json['daily'] as Map;
+      daily.remove('wind_gusts_10m_max');
+      daily.remove('wind_direction_10m_dominant');
+
+      final model = ForecastResponseModel.fromJson(json);
+      expect(model.current.windGusts, isNull);
+      expect(model.hourly.first.windSpeed, isNull);
+      expect(model.daily.first.windGustsMax, isNull);
+      expect(model.minutely, isEmpty);
+      expect(model.toEntity().nowcast, isA<NowcastUnavailable>());
     });
 
     test('splits yesterday off from the forecast', () {

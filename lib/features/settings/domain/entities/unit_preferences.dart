@@ -30,6 +30,47 @@ enum WindSpeedUnit {
   double fromKilometres(double kilometres) => kilometres / kmPerUnit;
 }
 
+/// How rain and snow amounts are shown.
+enum PrecipitationUnit {
+  millimetres('Millimetres (mm)', symbol: 'mm', mmPerUnit: 1, decimals: 1),
+  inches('Inches (in)', symbol: 'in', mmPerUnit: 25.4, decimals: 2);
+
+  const PrecipitationUnit(
+    this.label, {
+    required this.symbol,
+    required this.mmPerUnit,
+    required this.decimals,
+  });
+
+  final String label;
+  final String symbol;
+  final double mmPerUnit;
+
+  /// Inches need more precision to be useful: 0.1 in is 2.5 mm.
+  final int decimals;
+
+  double fromMillimetres(double millimetres) => millimetres / mmPerUnit;
+}
+
+/// How air pressure is shown.
+enum PressureUnit {
+  hectopascals('hPa', hPaPerUnit: 1, decimals: 0),
+  inchesOfMercury('inHg', hPaPerUnit: 33.8639, decimals: 2),
+  millimetresOfMercury('mmHg', hPaPerUnit: 1.33322, decimals: 0);
+
+  const PressureUnit(
+    this.symbol, {
+    required this.hPaPerUnit,
+    required this.decimals,
+  });
+
+  final String symbol;
+  final double hPaPerUnit;
+  final int decimals;
+
+  double fromHectopascals(double hPa) => hPa / hPaPerUnit;
+}
+
 enum TimeFormat {
   twentyFourHour('24-hour'),
   twelveHour('12-hour');
@@ -46,21 +87,29 @@ class UnitPreferences {
     this.temperature = TemperatureUnit.celsius,
     this.windSpeed = WindSpeedUnit.kilometresPerHour,
     this.timeFormat = TimeFormat.twentyFourHour,
+    this.precipitation = PrecipitationUnit.millimetres,
+    this.pressure = PressureUnit.hectopascals,
   });
 
   final TemperatureUnit temperature;
   final WindSpeedUnit windSpeed;
   final TimeFormat timeFormat;
+  final PrecipitationUnit precipitation;
+  final PressureUnit pressure;
 
   UnitPreferences copyWith({
     TemperatureUnit? temperature,
     WindSpeedUnit? windSpeed,
     TimeFormat? timeFormat,
+    PrecipitationUnit? precipitation,
+    PressureUnit? pressure,
   }) =>
       UnitPreferences(
         temperature: temperature ?? this.temperature,
         windSpeed: windSpeed ?? this.windSpeed,
         timeFormat: timeFormat ?? this.timeFormat,
+        precipitation: precipitation ?? this.precipitation,
+        pressure: pressure ?? this.pressure,
       );
 
   @override
@@ -68,8 +117,11 @@ class UnitPreferences {
       other is UnitPreferences &&
       other.temperature == temperature &&
       other.windSpeed == windSpeed &&
-      other.timeFormat == timeFormat;
+      other.timeFormat == timeFormat &&
+      other.precipitation == precipitation &&
+      other.pressure == pressure;
 
   @override
-  int get hashCode => Object.hash(temperature, windSpeed, timeFormat);
+  int get hashCode =>
+      Object.hash(temperature, windSpeed, timeFormat, precipitation, pressure);
 }

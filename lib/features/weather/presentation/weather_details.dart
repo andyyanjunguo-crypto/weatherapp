@@ -17,11 +17,18 @@ List<Detail> currentDetails(
       ..._sunDetails(today.daylight, units),
       if (current.uvIndex case final uv?)
         _uvDetail('UV index', uv, max: today.uvIndexMax),
+      if (current.windGusts case final gusts?)
+        (
+          icon: Icons.wind_power,
+          label: 'Wind gusts',
+          value: formatWindSpeed(gusts, units),
+          note: 'Wind from the ${compassDirection(current.windDirection)}',
+        ),
       if (current.pressure case final pressure?)
         (
           icon: Icons.speed,
           label: 'Pressure',
-          value: '${pressure.round()} hPa',
+          value: formatPressure(pressure, units),
           note: null,
         ),
       if (current.visibility case final visibility?)
@@ -49,7 +56,7 @@ List<Detail> dayDetails(DailyForecast day, UnitPreferences units) => [
           label: 'Chance of rain or snow',
           value: '$probability%',
           note: switch (day.precipitationSum) {
-            final sum? => '${sum.toStringAsFixed(1)} mm in total',
+            final sum? => '${formatPrecipitation(sum, units)} in total',
             null => null,
           },
         ),
@@ -58,7 +65,12 @@ List<Detail> dayDetails(DailyForecast day, UnitPreferences units) => [
           icon: Icons.air,
           label: 'Strongest wind',
           value: formatWindSpeed(wind, units),
-          note: null,
+          note: [
+            if (day.windGustsMax case final gusts?)
+              'Gusts up to ${formatWindSpeed(gusts, units)}',
+            if (day.windDirectionDominant case final direction?)
+              'mostly from the ${compassDirection(direction)}',
+          ].join(', ').capitalizedOrNull,
         ),
       ..._sunDetails(day.daylight, units),
       if (day.uvIndexMax case final uv?) _uvDetail('Highest UV index', uv),
@@ -99,6 +111,12 @@ List<Detail> _sunDetails(Daylight daylight, UnitPreferences units) =>
           ),
         ],
     };
+
+extension on String {
+  /// Null for an empty string, so the detail shows no note at all.
+  String? get capitalizedOrNull =>
+      isEmpty ? null : '${this[0].toUpperCase()}${substring(1)}';
+}
 
 Detail _uvDetail(String label, double uv, {double? max}) => (
       icon: Icons.light_mode_outlined,

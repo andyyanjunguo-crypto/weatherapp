@@ -29,6 +29,17 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
         'visibility': 10620.0,
         'dew_point_2m': 5.7,
         'uv_index': 0.4,
+        'wind_gusts_10m': 31.3,
+      },
+      // Starts at the current 15-minute step.
+      'minutely_15': {
+        'time': [
+          for (var i = 0; i < 12; i++)
+            '2026-12-11T${(14 + (45 + i * 15) ~/ 60).toString().padLeft(2, '0')}'
+                ':${((45 + i * 15) % 60).toString().padLeft(2, '0')}',
+        ],
+        // Dry for 30 minutes, then rain for 45, then dry again.
+        'precipitation': [0, 0.02, 0.3, 0.5, 0.2, 0, 0, 0, 0, 0, 0, null],
       },
       // Starts yesterday, like the rest of the response.
       'hourly': {
@@ -46,6 +57,10 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
         'is_day': [
           for (var i = 0; i < 192; i++) i % 24 >= 8 && i % 24 < 16 ? 1 : 0,
         ],
+        'precipitation': [for (var i = 0; i < 192; i++) i % 3 / 10],
+        'wind_speed_10m': [for (var i = 0; i < 192; i++) 10 + i % 10],
+        'wind_direction_10m': [for (var i = 0; i < 191; i++) i * 15 % 360, null],
+        'wind_gusts_10m': [for (var i = 0; i < 192; i++) 20 + i % 10],
       },
       'daily_units': {'time': 'iso8601'},
       'daily': {
@@ -72,6 +87,8 @@ Map<String, dynamic> forecastJson({String timezone = 'Europe/London'}) => {
         'uv_index_max': [0.5, 0.6, 0.5, 0.4, 0.5, 0.5, 0.6, null],
         'precipitation_sum': [0.0, 4.2, 1.0, 0.0, 0.0, 3.1, 8.4, 0.2],
         'wind_speed_10m_max': [12, 21.5, 14, 9, 8, 19, 33, 20],
+        'wind_gusts_10m_max': [25, 44.6, 30, 18, 15, 40, 61, null],
+        'wind_direction_10m_dominant': [200, 225, 250, 270, 0, 180, 190, 210],
       },
     };
 

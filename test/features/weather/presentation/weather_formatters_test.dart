@@ -58,6 +58,29 @@ void main() {
     });
   });
 
+  group('precipitation and pressure', () {
+    const imperial = UnitPreferences(
+      precipitation: PrecipitationUnit.inches,
+      pressure: PressureUnit.inchesOfMercury,
+    );
+
+    test('default to mm with one decimal and whole hPa', () {
+      expect(formatPrecipitation(4.25), '4.3 mm');
+      expect(formatPressure(1020.7), '1021 hPa');
+    });
+
+    test('convert to inches and inches of mercury', () {
+      expect(formatPrecipitation(25.4, imperial), '1.00 in');
+      expect(formatPrecipitation(1.3, imperial), '0.05 in');
+      expect(formatPressure(1013.25, imperial), '29.92 inHg');
+    });
+
+    test('convert to millimetres of mercury', () {
+      const units = UnitPreferences(pressure: PressureUnit.millimetresOfMercury);
+      expect(formatPressure(1013.25, units), '760 mmHg');
+    });
+  });
+
   test('formatVisibility shows a decimal only below 10', () {
     expect(formatVisibility(2540), '2.5 km');
     expect(formatVisibility(9960), '10 km');
