@@ -1,4 +1,21 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:weather_app/features/alerts/domain/entities/weather_alerts.dart';
+import 'package:weather_app/features/alerts/domain/repositories/alerts_repository.dart';
+import 'package:weather_app/features/alerts/presentation/providers/alerts_providers.dart';
+import 'package:weather_app/features/radar/domain/entities/grid_area.dart';
+import 'package:weather_app/features/radar/domain/entities/map_layer.dart';
+import 'package:weather_app/features/radar/domain/entities/radar_frame.dart';
+import 'package:weather_app/features/radar/domain/entities/weather_grid.dart';
+import 'package:weather_app/features/radar/domain/repositories/radar_repository.dart';
+import 'package:weather_app/features/radar/presentation/providers/radar_providers.dart';
+import 'package:weather_app/features/weather/domain/entities/pollen.dart';
+import 'package:weather_app/features/weather/domain/repositories/pollen_repository.dart';
+import 'package:weather_app/features/weather/presentation/providers/weather_providers.dart';
 
 import 'package:weather_app/features/location/domain/entities/location.dart';
 import 'package:weather_app/features/location/domain/repositories/location_repository.dart';
@@ -170,3 +187,91 @@ const leeds = Location(
   country: 'United Kingdom',
   isDevicePosition: true,
 );
+
+class FakePollenRepository implements PollenRepository {
+  Pollen result = const Pollen({});
+  Object? error;
+
+  @override
+  Future<Pollen> getCurrent({
+    required double latitude,
+    required double longitude,
+  }) async {
+    if (error != null) throw error!;
+    return result;
+  }
+}
+
+class FakeAlertsRepository implements AlertsRepository {
+  WeatherAlerts result = const WeatherAlerts(isCovered: true);
+  Object? error;
+
+  @override
+  Future<WeatherAlerts> getAlerts({
+    required double latitude,
+    required double longitude,
+  }) async {
+    if (error != null) throw error!;
+    return result;
+  }
+}
+
+class FakeRadarRepository implements RadarRepository {
+  List<RadarFrame> frames = const [];
+  Object? error;
+  final areas = <GridArea>[];
+
+  @override
+  Future<List<RadarFrame>> getRadarFrames() async {
+    if (error != null) throw error!;
+    return frames;
+  }
+
+  @override
+  Future<WeatherGrid> getWeatherGrid(GridArea area, {required int hours}) async {
+    areas.add(area);
+    if (error != null) throw error!;
+    final points = area.rows * area.columns;
+    return WeatherGrid(
+      area: area,
+      times: [
+        for (var h = 0; h <= hours; h++) DateTime.utc(2026, 12, 11, 14 + h),
+      ],
+      values: {
+        for (final layer in MapLayer.values)
+          layer: [
+            for (var h = 0; h <= hours; h++) List<double?>.filled(points, 1.0),
+          ],
+      },
+    );
+  }
+}
+
+/// Map tiles that are blank and never touch the network or plugins.
+class FakeTileProvider extends TileProvider {
+  static final _transparentPng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  );
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_transparentPng);
+}
+
+/// Overrides for the features that load in the background on the weather
+/// screen, so widget tests stay offline.
+List<Override> backgroundFeatureOverrides({
+  FakePollenRepository? pollen,
+  FakeAlertsRepository? alerts,
+  FakeRadarRepository? radar,
+}) =>
+    [
+      pollenRepositoryProvider.overrideWithValue(
+        pollen ?? FakePollenRepository(),
+      ),
+      alertsRepositoryProvider.overrideWithValue(
+        alerts ?? FakeAlertsRepository(),
+      ),
+      radarRepositoryProvider.overrideWithValue(radar ?? FakeRadarRepository()),
+      mapTileProviderFactory.overrideWithValue(FakeTileProvider.new),
+    ];

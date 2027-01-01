@@ -6,10 +6,14 @@ plugins {
 
 android {
     namespace = "com.example.weather_app"
-    compileSdk = flutter.compileSdkVersion
+    // 37: the notification, widget and background plugins need it. This only
+    // changes which APIs compile, not runtime behaviour (that is targetSdk).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications needs newer Java APIs on old Android.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +50,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -20,6 +20,7 @@ import '../../domain/usecases/get_device_location.dart';
 import '../../domain/usecases/get_saved_locations.dart';
 import '../../domain/usecases/get_selected_location.dart';
 import '../../domain/usecases/remove_saved_location.dart';
+import '../../domain/usecases/reorder_saved_locations.dart';
 import '../../domain/usecases/save_selected_location.dart';
 import '../../domain/usecases/search_locations.dart';
 
@@ -69,6 +70,10 @@ final addSavedLocationProvider = Provider<AddSavedLocation>(
 
 final removeSavedLocationProvider = Provider<RemoveSavedLocation>(
   (ref) => RemoveSavedLocation(ref.watch(savedLocationsRepositoryProvider)),
+);
+
+final reorderSavedLocationsProvider = Provider<ReorderSavedLocations>(
+  (ref) => ReorderSavedLocations(ref.watch(savedLocationsRepositoryProvider)),
 );
 
 final getDeviceLocationProvider = Provider<GetDeviceLocation>(
@@ -129,7 +134,7 @@ class SelectedLocationNotifier extends Notifier<Location> {
   }
 }
 
-/// The user's cities, in the order they were added.
+/// The user's cities, in the order they were added or arranged.
 final savedLocationsProvider =
     NotifierProvider<SavedLocationsNotifier, List<Location>>(
   SavedLocationsNotifier.new,
@@ -149,6 +154,24 @@ class SavedLocationsNotifier extends Notifier<List<Location>> {
   Future<void> remove(Location location) async {
     final updated = await ref.read(removeSavedLocationProvider)(location);
     if (ref.mounted) state = updated;
+  }
+
+  /// Moves the city at [from] to [to]. Shows the new order straight away,
+  /// and puts the old one back if it could not be saved. Throws an
+  /// `AppException` on failure.
+  Future<void> reorder({required int from, required int to}) async {
+    final previous = state;
+    final moved = [...previous];
+    moved.insert(to, moved.removeAt(from));
+    state = moved;
+    try {
+      final updated =
+          await ref.read(reorderSavedLocationsProvider)(from: from, to: to);
+      if (ref.mounted) state = updated;
+    } on Exception {
+      if (ref.mounted) state = previous;
+      rethrow;
+    }
   }
 }
 

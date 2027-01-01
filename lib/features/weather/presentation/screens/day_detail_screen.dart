@@ -10,6 +10,7 @@ import '../weather_formatters.dart';
 import '../widgets/animated_weather_icon.dart';
 import '../widgets/detail_grid.dart';
 import '../widgets/falling_particles.dart';
+import '../widgets/hourly_chart_card.dart';
 import '../widgets/hourly_forecast_card.dart';
 import '../widgets/weather_background.dart';
 
@@ -43,6 +44,8 @@ class DayDetailScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               if (hours.isNotEmpty) ...[
                 HourlyForecastCard(hours: hours, units: units),
+                const SizedBox(height: 16),
+                HourlyChartCard(hours: hours, units: units),
                 const SizedBox(height: 16),
               ],
               DetailGrid(details: dayDetails(day, units)),

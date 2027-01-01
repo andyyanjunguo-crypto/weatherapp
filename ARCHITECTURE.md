@@ -33,9 +33,16 @@ lib/
 test/                       # Mirrors lib/; helpers/ holds fakes and fixtures
 ```
 
-Features: `weather` (current conditions, hourly and 7-day forecasts, air
-quality), `location` (city search, saved cities, device position and the
-selected city), and `settings` (timezone and units).
+Features: `weather` (current conditions, hourly, 7-day and 16-day forecasts,
+the 2-hour rain nowcast, air quality and pollen), `location` (city search,
+saved and reordered cities, device position and the selected city),
+`settings` (timezone and units), `radar` (the weather map: radar images and
+gridded forecasts), `alerts` (official weather warnings), `notifications`
+(daily forecast and rain alerts) and `home_widget` (the home-screen widget).
+
+`lib/background/background_refresh.dart` is the entry point the OS calls for
+background refreshes. Riverpod isn't running there, so, like `main.dart`, it
+sits outside `features/` and builds the repositories it needs itself.
 
 ## Layers and dependency direction
 

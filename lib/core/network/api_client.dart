@@ -16,10 +16,34 @@ class ApiClient {
   final http.Client _client;
   final Duration timeout;
 
-  Future<Map<String, dynamic>> getJson(Uri uri) async {
+  Future<Map<String, dynamic>> getJson(
+    Uri uri, {
+    Map<String, String>? headers,
+  }) async {
+    final decoded = await _getDecoded(uri, headers);
+    if (decoded is! Map<String, dynamic>) {
+      throw const ParseException('Expected a JSON object at the top level');
+    }
+    return decoded;
+  }
+
+  /// For endpoints that answer with a JSON array, such as Open-Meteo when
+  /// asked about several places at once.
+  Future<List<dynamic>> getJsonList(
+    Uri uri, {
+    Map<String, String>? headers,
+  }) async {
+    final decoded = await _getDecoded(uri, headers);
+    if (decoded is! List<dynamic>) {
+      throw const ParseException('Expected a JSON array at the top level');
+    }
+    return decoded;
+  }
+
+  Future<Object?> _getDecoded(Uri uri, Map<String, String>? headers) async {
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(timeout);
+      response = await _client.get(uri, headers: headers).timeout(timeout);
     } on TimeoutException catch (e) {
       throw NetworkException('Request to ${uri.host} timed out', cause: e);
     } on http.ClientException catch (e) {
@@ -34,16 +58,11 @@ class ApiClient {
       );
     }
 
-    final Object? decoded;
     try {
-      decoded = jsonDecode(response.body);
+      return jsonDecode(response.body);
     } on FormatException catch (e) {
       throw ParseException('Response body is not valid JSON', cause: e);
     }
-    if (decoded is! Map<String, dynamic>) {
-      throw const ParseException('Expected a JSON object at the top level');
-    }
-    return decoded;
   }
 
   /// Open-Meteo reports errors as `{"error": true, "reason": "..."}`.
